@@ -1,0 +1,1764 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SIST Pilot | Attendance, CAE, ESE & CGPA Companion</title>
+  <meta name="description" content="Sathyabama Institute of Science and Technology (SIST) ERP companion for attendance tracking, skip calculator, CAE marks, ESE pass requirements, and CGPA." />
+  <meta property="og:title" content="SIST Pilot | Sathyabama ERP Companion" />
+  <meta property="og:description" content="Track subject-wise attendance, calculate safe skips, manage CAE & ESE marks, and compute SGPA/CGPA from your SIST ERP data." />
+  <meta property="og:type" content="website" />
+  <meta property="og:image" content="ChatGPT Image Dec 27, 2026, 12_43_44 AM.png" />
+  <meta name="theme-color" content="#0b0c0e" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"IBM Plex Sans"', 'system-ui', 'sans-serif'],
+            mono: ['"IBM Plex Mono"', 'monospace'],
+          },
+          colors: {
+            slatebase: {
+              950: '#0b0c0e',
+              900: '#121417',
+              850: '#16191d',
+              800: '#1f2226',
+              700: '#2d3238',
+              600: '#404750',
+              500: '#646d78',
+              400: '#8d96a0',
+              300: '#b6bec7',
+              200: '#d8dee6',
+              100: '#e6eaf0',
+              50: '#f4f6f8',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    :root {
+      --bg-base: #0b0c0e;
+      --bg-surface: #141619;
+      --bg-elevated: #1b1e22;
+      --border-subtle: #2a2f35;
+      --border-strong: #404750;
+      --text-primary: #f4f6f8;
+      --text-secondary: #b6bec7;
+      --text-muted: #8d96a0;
+      --accent: #e6eaf0;
+      --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      font-family: 'IBM Plex Sans', system-ui, sans-serif;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Tabular numbers & slashed zero on all data/codes */
+    .num, code, pre, input[type="number"], .font-mono {
+      font-variant-numeric: tabular-nums slashed-zero;
+    }
+
+    /* Accessible focus ring (never remove) */
+    :focus-visible {
+      outline: 2px solid #f4f6f8;
+      outline-offset: 2px;
+      border-radius: 6px;
+    }
+
+    /* Eased multi-stop vignette background over Willem Dafoe image */
+    .bg-hero-fixed {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .bg-hero-fixed img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 20%;
+      opacity: 0.14;
+      filter: grayscale(100%) contrast(1.15);
+    }
+    .bg-hero-vignette {
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(circle at 50% 25%,
+          rgba(11, 12, 14, 0.35) 0%,
+          rgba(11, 12, 14, 0.62) 38%,
+          rgba(11, 12, 14, 0.88) 72%,
+          rgba(11, 12, 14, 0.98) 100%),
+        linear-gradient(180deg,
+          rgba(11, 12, 14, 0.72) 0%,
+          rgba(11, 12, 14, 0.50) 35%,
+          rgba(11, 12, 14, 0.82) 70%,
+          rgba(11, 12, 14, 0.98) 100%);
+    }
+
+    /* Eased surface gradient (no linear look) */
+    .surface-card {
+      background: radial-gradient(120% 100% at 10% 0%,
+        rgba(31, 34, 38, 0.96) 0%,
+        rgba(22, 25, 29, 0.96) 45%,
+        rgba(18, 20, 23, 0.98) 100%);
+      border: 1px solid var(--border-subtle);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.38);
+    }
+
+    /* Highlight that sticks out past the text */
+    .bleed-highlight {
+      background-color: #f4f6f8;
+      color: #0b0c0e;
+      padding: 0.08em 0.38em;
+      margin: 0 -0.18em;
+      border-radius: 4px;
+      box-decoration-break: clone;
+      -webkit-box-decoration-break: clone;
+    }
+
+    /* Hanging quote marks */
+    .hanging-quote {
+      position: relative;
+      padding-left: 1rem;
+    }
+    .hanging-quote::before {
+      content: "“";
+      position: absolute;
+      left: -0.1rem;
+      top: -0.25rem;
+      font-size: 1.5rem;
+      line-height: 1;
+      color: #8d96a0;
+      font-family: Georgia, serif;
+    }
+
+    /* ===== MICRO-INTERACTIONS (all under 300ms, interruptible) ===== */
+
+    /* 1. Toggle squash */
+    .toggle-track {
+      width: 48px;
+      height: 26px;
+      border-radius: 999px;
+      background: #22262b;
+      border: 1px solid #3a4048;
+      position: relative;
+      cursor: pointer;
+      transition: background-color 220ms var(--ease-out-expo), border-color 220ms var(--ease-out-expo);
+      flex-shrink: 0;
+    }
+    .toggle-track[data-on="true"] {
+      background: #e6eaf0;
+      border-color: #f4f6f8;
+    }
+    .toggle-knob {
+      width: 18px;
+      height: 18px;
+      border-radius: 999px;
+      background: #b6bec7;
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      transform-origin: center;
+      transition: transform 240ms var(--ease-spring), width 130ms ease-out, background-color 200ms ease;
+    }
+    .toggle-track[data-on="true"] .toggle-knob {
+      background: #0b0c0e;
+      transform: translateX(22px);
+    }
+    .toggle-track.squashing .toggle-knob {
+      width: 26px;
+    }
+    .toggle-track[data-on="true"].squashing .toggle-knob {
+      transform: translateX(14px);
+    }
+
+    /* 2. Hold to confirm button */
+    .hold-btn {
+      position: relative;
+      overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+    .hold-fill {
+      position: absolute;
+      inset: 0;
+      width: 0%;
+      background: rgba(244, 246, 248, 0.28);
+      pointer-events: none;
+      transition: width 180ms ease-out;
+    }
+    .hold-btn.holding .hold-fill {
+      transition: width 950ms linear;
+      width: 100%;
+    }
+    .hold-btn > span.hold-label {
+      position: relative;
+      z-index: 1;
+    }
+
+    /* 3. Magnetic button */
+    .magnetic-btn {
+      transition: transform 180ms var(--ease-out-expo), background-color 180ms ease, border-color 180ms ease;
+      will-change: transform;
+    }
+    .magnetic-btn .mag-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      transition: transform 180ms var(--ease-out-expo);
+      will-change: transform;
+    }
+
+    /* 4. Tab pill glide */
+    .tab-bar {
+      position: relative;
+      display: inline-flex;
+      gap: 2px;
+      padding: 4px;
+      border-radius: 10px;
+      background: #121417;
+      border: 1px solid #2a2f35;
+    }
+    .tab-pill-indicator {
+      position: absolute;
+      top: 4px;
+      bottom: 4px;
+      left: 4px;
+      border-radius: 7px;
+      background: #f4f6f8;
+      z-index: 0;
+      pointer-events: none;
+      transition:
+        left 240ms cubic-bezier(0.2, 0.9, 0.25, 1),
+        width 260ms cubic-bezier(0.32, 0.08, 0.24, 1);
+    }
+    .tab-btn {
+      position: relative;
+      z-index: 1;
+      transition: color 180ms ease;
+      white-space: nowrap;
+    }
+    .tab-btn[aria-selected="true"] {
+      color: #0b0c0e;
+    }
+    .tab-btn[aria-selected="false"] {
+      color: #b6bec7;
+    }
+    .tab-btn[aria-selected="false"]:hover {
+      color: #f4f6f8;
+    }
+
+    /* 5. Skeleton handoff shimmer */
+    .skeleton-block {
+      position: relative;
+      overflow: hidden;
+      background: #1b1e22;
+      border-radius: 8px;
+    }
+    .skeleton-block::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      transform: translateX(-100%);
+      background: linear-gradient(90deg, transparent 0%, rgba(230, 234, 240, 0.09) 50%, transparent 100%);
+      animation: shimmerSlide 1.05s ease-in-out infinite;
+    }
+    @keyframes shimmerSlide {
+      100% { transform: translateX(100%); }
+    }
+
+    /* 6. Button to progress morph */
+    .sync-morph {
+      position: relative;
+      overflow: hidden;
+      transition: width 240ms var(--ease-out-expo), height 220ms var(--ease-out-expo), border-radius 220ms ease, padding 220ms ease, background-color 200ms ease;
+    }
+    .sync-morph.is-progress {
+      width: 196px !important;
+      height: 12px !important;
+      padding: 0 !important;
+      border-radius: 999px !important;
+      background: #22262b !important;
+      border-color: #404750 !important;
+    }
+    .sync-morph .sync-progress-bar {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 0%;
+      background: #f4f6f8;
+      border-radius: 999px;
+      transition: width 260ms linear;
+    }
+
+    /* 7. Origin-aware menu */
+    .origin-menu {
+      transform-origin: top right;
+      transition: opacity 160ms var(--ease-out-expo), transform 190ms var(--ease-spring);
+      opacity: 0;
+      transform: scale(0.84) translateY(-6px);
+      pointer-events: none;
+    }
+    .origin-menu.open {
+      opacity: 1;
+      transform: scale(1) translateY(0);
+      pointer-events: auto;
+    }
+
+    /* 8. Search expand */
+    .search-expand-wrap {
+      display: flex;
+      align-items: center;
+      height: 38px;
+      width: 38px;
+      border-radius: 999px;
+      background: #141619;
+      border: 1px solid #2d3238;
+      overflow: hidden;
+      transition: width 260ms var(--ease-out-expo), border-color 180ms ease;
+    }
+    .search-expand-wrap.expanded {
+      width: 240px;
+      border-color: #8d96a0;
+    }
+    @media (max-width: 640px) {
+      .search-expand-wrap.expanded {
+        width: 100%;
+      }
+    }
+
+    /* 9. Velocity tilt card/pill */
+    .velocity-pill {
+      cursor: grab;
+      user-select: none;
+      touch-action: none;
+      transition: transform 240ms var(--ease-spring), box-shadow 200ms ease;
+      will-change: transform;
+    }
+    .velocity-pill:active {
+      cursor: grabbing;
+    }
+
+    /* 10. Liquid heart */
+    .liquid-heart-btn {
+      width: 34px;
+      height: 34px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 8px;
+      border: 1px solid #2d3238;
+      background: #141619;
+      transition: transform 180ms var(--ease-spring), border-color 180ms ease;
+    }
+    .liquid-heart-btn:hover {
+      border-color: #646d78;
+    }
+    .liquid-heart-btn.sloshing {
+      animation: heartPop 280ms var(--ease-spring);
+    }
+    @keyframes heartPop {
+      0% { transform: scale(1); }
+      45% { transform: scale(1.22) rotate(-6deg); }
+      100% { transform: scale(1) rotate(0deg); }
+    }
+    .heart-liquid-rect {
+      transition: y 260ms var(--ease-out-expo);
+    }
+
+    /* Staggered view entry */
+    .stagger-in {
+      animation: fadeSlideUp 260ms var(--ease-out-expo) both;
+    }
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Clean scrollbar */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #0b0c0e; }
+    ::-webkit-scrollbar-thumb { background: #2d3238; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #404750; }
+  </style>
+</head>
+<body class="min-h-[100svh] overflow-x-hidden selection:bg-slatebase-100 selection:text-slatebase-950">
+
+  <!-- Fixed monochrome Willem Dafoe background with eased vignette -->
+  <div class="bg-hero-fixed" aria-hidden="true">
+    <img src="ChatGPT Image Dec 27, 2026, 12_43_44 AM.png" alt="" onerror="this.style.display='none'" />
+    <div class="bg-hero-vignette"></div>
+  </div>
+
+  <!-- Toast notification container -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-xs w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- ==================== 1. GOOGLE / GMAIL SIGN-IN GATE ==================== -->
+  <div id="auth-gate" class="relative z-20 min-h-[100svh] flex items-center justify-center p-4 sm:p-6">
+    <div class="surface-card rounded-2xl w-full max-w-md p-6 sm:p-8 stagger-in">
+      <div class="flex items-center gap-3 mb-5">
+        <div class="w-9 h-9 rounded-lg bg-slatebase-100 text-slatebase-950 flex items-center justify-center font-mono font-semibold text-sm tracking-tight">SP</div>
+        <div>
+          <h1 class="text-lg font-semibold text-slatebase-50 leading-tight">SIST Pilot Companion</h1>
+          <p class="text-xs text-slatebase-400 font-mono">Sathyabama ERP Utility</p>
+        </div>
+      </div>
+
+      <!-- Finger in mouth image prompt -->
+      <div class="relative rounded-xl overflow-hidden border border-slatebase-700 bg-slatebase-900 mb-5 aspect-[4/3]">
+        <img
+          src="ChatGPT Image Dec 27, 2026, 12_43_40 AM.png"
+          alt="Sign in with your Google account"
+          class="w-full h-full object-cover object-top"
+          onerror="this.parentElement.innerHTML='<div class=\'w-full h-full flex items-center justify-center text-slatebase-400 text-xs font-mono p-4 text-center\'>Google Sign-In required before linking SIST ERP</div>'"
+        />
+        <div class="absolute inset-x-0 bottom-0 p-3" style="background: linear-gradient(to top, rgba(11,12,14,0.92), rgba(11,12,14,0));">
+          <p class="text-xs font-medium text-slatebase-100">Sign in with Gmail first before linking your ERP.</p>
+        </div>
+      </div>
+
+      <form id="auth-form" class="space-y-4">
+        <div>
+          <label for="auth-email" class="block text-xs font-medium text-slatebase-300 mb-1.5">Google / College Email</label>
+          <input
+            id="auth-email"
+            type="email"
+            required
+            placeholder="name@gmail.com or regno@sathyabama.ac.in"
+            class="w-full px-3.5 py-2.5 rounded-lg bg-slatebase-950 border border-slatebase-700 text-slatebase-50 placeholder-slatebase-500 text-sm focus:border-slatebase-300 transition-colors"
+          />
+          <p id="auth-error" class="text-xs text-slatebase-200 mt-1.5 hidden font-mono"></p>
+        </div>
+
+        <button
+          type="submit"
+          class="magnetic-btn w-full py-2.5 px-4 rounded-lg bg-slatebase-50 text-slatebase-950 font-semibold text-sm whitespace-nowrap hover:bg-slatebase-200 flex items-center justify-center"
+        >
+          <span class="mag-label">Continue with Google</span>
+        </button>
+
+        <p class="text-[11px] text-slatebase-400 leading-relaxed text-center">
+          Local session only. Your Gmail and ERP data stay inside this browser via <code class="text-slatebase-200">localStorage</code>.
+        </p>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== 2. SIGN OUT SCREEN ==================== -->
+  <div id="signout-screen" class="relative z-20 min-h-[100svh] hidden items-center justify-center p-4 sm:p-6">
+    <div class="surface-card rounded-2xl w-full max-w-md p-6 sm:p-8 text-center stagger-in">
+      <div class="rounded-xl overflow-hidden border border-slatebase-700 bg-slatebase-900 mb-5">
+        <img
+          src="ChatGPT Image Dec 27, 2026, 12_43_36 AM.png"
+          alt="Signed out"
+          class="w-full h-auto max-h-80 object-cover"
+          onerror="this.parentElement.innerHTML='<div class=\'p-12 text-slatebase-300 font-mono text-sm\'>Signed out.</div>'"
+        />
+      </div>
+      <h2 class="text-xl font-semibold text-slatebase-50 mb-1.5">You are signed out</h2>
+      <p class="text-sm text-slatebase-400 mb-6">Session cleared cleanly. Sign back in when you need to check attendance or marks.</p>
+      <button
+        id="sign-back-in-btn"
+        type="button"
+        class="magnetic-btn w-full py-2.5 px-4 rounded-lg bg-slatebase-50 text-slatebase-950 font-semibold text-sm whitespace-nowrap hover:bg-slatebase-200"
+      >
+        <span class="mag-label">Sign back in</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== 3. MAIN APPLICATION SHELL ==================== -->
+  <div id="app-shell" class="relative z-10 hidden min-h-[100svh] flex flex-col">
+
+    <!-- Top Navigation Bar -->
+    <header class="sticky top-0 z-30 border-b border-slatebase-800 bg-slatebase-950/90 backdrop-blur-md">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+        <!-- Brand -->
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-8 h-8 rounded-md bg-slatebase-50 text-slatebase-950 flex items-center justify-center font-mono font-semibold text-xs shrink-0">SP</div>
+          <div class="hidden sm:block truncate">
+            <div class="text-sm font-semibold text-slatebase-50 leading-none">SIST Pilot</div>
+            <div id="header-user-email" class="text-[11px] text-slatebase-400 font-mono truncate mt-0.5">student@sathyabama.ac.in</div>
+          </div>
+        </div>
+
+        <!-- Center Tab Pill Glide (Desktop) -->
+        <nav aria-label="Main sections" class="hidden md:flex items-center">
+          <div class="tab-bar" id="desktop-tabs">
+            <div class="tab-pill-indicator" id="desktop-tab-pill"></div>
+            <button type="button" class="tab-btn px-3.5 py-1.5 text-xs font-medium rounded-md" data-tab="attendance" aria-selected="true">Attendance</button>
+            <button type="button" class="tab-btn px-3.5 py-1.5 text-xs font-medium rounded-md" data-tab="cae" aria-selected="false">CAE Marks</button>
+            <button type="button" class="tab-btn px-3.5 py-1.5 text-xs font-medium rounded-md" data-tab="cgpa" aria-selected="false">ESE & CGPA</button>
+            <button type="button" class="tab-btn px-3.5 py-1.5 text-xs font-medium rounded-md" data-tab="sync" aria-selected="false">ERP Sync</button>
+            <button type="button" class="tab-btn px-3.5 py-1.5 text-xs font-medium rounded-md" data-tab="admin" aria-selected="false">Admin</button>
+          </div>
+        </nav>
+
+        <!-- Right Controls: Origin-Aware Menu & Hold-to-Confirm Sign Out -->
+        <div class="flex items-center gap-2 shrink-0 relative">
+          <button
+            id="quick-menu-btn"
+            type="button"
+            aria-expanded="false"
+            aria-controls="quick-menu"
+            class="px-3 py-1.5 rounded-lg border border-slatebase-700 bg-slatebase-900 text-xs font-medium text-slatebase-200 hover:border-slatebase-500 whitespace-nowrap transition-colors"
+          >
+            Actions
+          </button>
+
+          <!-- Origin-aware dropdown -->
+          <div id="quick-menu" class="origin-menu absolute right-0 top-11 w-52 rounded-xl surface-card p-1.5 z-40">
+            <button type="button" data-action="load-sample" class="w-full text-left px-3 py-2 rounded-lg text-xs text-slatebase-200 hover:bg-slatebase-800 whitespace-nowrap transition-colors">Load Sample SIST Data</button>
+            <button type="button" data-action="export-json" class="w-full text-left px-3 py-2 rounded-lg text-xs text-slatebase-200 hover:bg-slatebase-800 whitespace-nowrap transition-colors">Export Backup JSON</button>
+            <button type="button" data-action="jump-sync" class="w-full text-left px-3 py-2 rounded-lg text-xs text-slatebase-200 hover:bg-slatebase-800 whitespace-nowrap transition-colors">ERP Bookmarklet Guide</button>
+            <div class="my-1 border-t border-slatebase-800"></div>
+            <div class="px-3 py-1 text-[10px] font-mono text-slatebase-400">Hold button to confirm sign out</div>
+          </div>
+
+          <!-- Hold to Confirm Sign Out -->
+          <button
+            id="signout-hold-btn"
+            type="button"
+            class="hold-btn px-3 py-1.5 rounded-lg border border-slatebase-700 bg-slatebase-900 text-xs font-medium text-slatebase-100 hover:border-slatebase-400 whitespace-nowrap"
+            title="Press and hold to sign out"
+          >
+            <div class="hold-fill"></div>
+            <span class="hold-label">Hold: Sign Out</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Mobile Tab Bar -->
+      <div class="md:hidden border-t border-slatebase-800/80 px-2 py-2 flex items-center gap-1 overflow-x-auto">
+        <button type="button" class="mobile-tab-btn px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap bg-slatebase-50 text-slatebase-950" data-tab="attendance">Attendance</button>
+        <button type="button" class="mobile-tab-btn px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap text-slatebase-300 hover:text-slatebase-50" data-tab="cae">CAE Marks</button>
+        <button type="button" class="mobile-tab-btn px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap text-slatebase-300 hover:text-slatebase-50" data-tab="cgpa">ESE & CGPA</button>
+        <button type="button" class="mobile-tab-btn px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap text-slatebase-300 hover:text-slatebase-50" data-tab="sync">ERP Sync</button>
+        <button type="button" class="mobile-tab-btn px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap text-slatebase-300 hover:text-slatebase-50" data-tab="admin">Admin</button>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+      <!-- Skeleton Handoff Overlay (shown briefly on ERP sync) -->
+      <div id="sync-skeleton" class="hidden space-y-4 mb-6">
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="skeleton-block h-24"></div>
+          <div class="skeleton-block h-24"></div>
+          <div class="skeleton-block h-24"></div>
+          <div class="skeleton-block h-24"></div>
+        </div>
+        <div class="skeleton-block h-52 w-full"></div>
+      </div>
+
+      <!-- ==================== TAB 1: ATTENDANCE ==================== -->
+      <section id="tab-attendance" class="tab-panel space-y-6 stagger-in">
+        <!-- Header card with dude in coat suit -->
+        <div class="surface-card rounded-2xl overflow-hidden grid grid-cols-1 md:grid-cols-12">
+          <div class="md:col-span-8 p-6 flex flex-col justify-between gap-4">
+            <div>
+              <p class="text-xs font-mono text-slatebase-400 uppercase tracking-wider mb-2">Attendance Ledger</p>
+              <h2 class="text-2xl sm:text-3xl font-semibold text-slatebase-50 tracking-tight">
+                Track every class and <span class="bleed-highlight">skip safely</span>
+              </h2>
+              <p class="text-sm text-slatebase-300 mt-3 max-w-xl leading-relaxed">
+                Exact subject-wise margin calculator based on your Sathyabama ERP attendance counts. Adjust the minimum requirement threshold below or per subject.
+              </p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-3 pt-2">
+              <!-- Global threshold control -->
+              <div class="flex items-center gap-2 bg-slatebase-950 border border-slatebase-700 rounded-lg px-3 py-1.5">
+                <label for="global-req-input" class="text-xs text-slatebase-300 whitespace-nowrap">Min Requirement %</label>
+                <input
+                  id="global-req-input"
+                  type="number"
+                  min="50"
+                  max="95"
+                  value="75"
+                  class="w-14 bg-transparent text-right font-mono text-sm font-semibold text-slatebase-50 focus:outline-none"
+                />
+              </div>
+
+              <!-- Button to Progress Morph (Sync ERP) -->
+              <button
+                id="sync-morph-btn"
+                type="button"
+                class="sync-morph magnetic-btn h-[38px] px-4 rounded-lg bg-slatebase-50 text-slatebase-950 text-xs font-semibold whitespace-nowrap inline-flex items-center justify-center border border-transparent"
+              >
+                <span class="sync-progress-bar"></span>
+                <span class="mag-label sync-text">Sync ERP Data</span>
+              </button>
+
+              <!-- Draggable Velocity Tilt Pill -->
+              <div
+                id="velocity-status-pill"
+                class="velocity-pill px-3 py-1.5 rounded-full border border-slatebase-600 bg-slatebase-850 text-xs font-mono text-slatebase-100 whitespace-nowrap"
+                title="Drag me slightly"
+              >
+                Drag status: LIVE
+              </div>
+            </div>
+          </div>
+
+          <div class="md:col-span-4 relative min-h-[200px] bg-slatebase-900 border-t md:border-t-0 md:border-l border-slatebase-800">
+            <img
+              src="ChatGPT Image Dec 27, 2026, 12_43_51 AM.png"
+              alt="Attendance calculation desk"
+              class="w-full h-full object-cover object-top"
+              onerror="this.parentElement.innerHTML='<div class=\'w-full h-full flex items-center justify-center p-6 text-xs font-mono text-slatebase-400\'>Attendance Visual</div>'"
+            />
+            <div class="absolute inset-x-0 bottom-0 p-3 text-[11px] font-mono text-slatebase-200" style="background: linear-gradient(to top, rgba(11,12,14,0.88), transparent);">
+              Calculated against SIST minimum threshold
+            </div>
+          </div>
+        </div>
+
+        <!-- Summary KPI Strip -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4" id="attendance-kpis"></div>
+
+        <!-- Toolbar: Expandable Search + Toggle Squash + Add Subject -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex items-center gap-3 flex-wrap">
+            <!-- Search Expand -->
+            <div class="search-expand-wrap" id="search-wrap">
+              <button
+                id="search-toggle-btn"
+                type="button"
+                aria-label="Search subjects"
+                class="w-[38px] h-[38px] shrink-0 flex items-center justify-center text-slatebase-300 hover:text-slatebase-50"
+              >
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="11" cy="11" r="7"></circle>
+                  <path d="m20 20-3.5-3.5"></path>
+                </svg>
+              </button>
+              <input
+                id="subject-search-input"
+                type="text"
+                placeholder="Search code or name..."
+                class="w-full bg-transparent pr-3 text-xs text-slatebase-100 placeholder-slatebase-500 focus:outline-none"
+              />
+            </div>
+
+            <!-- Toggle Squash: Pinned Only -->
+            <label class="inline-flex items-center gap-2.5 cursor-pointer select-none">
+              <span class="toggle-track" id="pinned-toggle" role="switch" aria-checked="false" tabindex="0" data-on="false">
+                <span class="toggle-knob"></span>
+              </span>
+              <span class="text-xs text-slatebase-300 whitespace-nowrap">Pinned only</span>
+            </label>
+          </div>
+
+          <button
+            id="open-add-subject-btn"
+            type="button"
+            class="px-3.5 py-2 rounded-lg border border-slatebase-700 bg-slatebase-900 text-xs font-medium text-slatebase-100 hover:border-slatebase-400 whitespace-nowrap transition-colors"
+          >
+            + Add Subject
+          </button>
+        </div>
+
+        <!-- Inline Add Subject Drawer -->
+        <form id="add-subject-form" class="hidden surface-card rounded-xl p-4 grid grid-cols-2 sm:grid-cols-6 gap-3 items-end">
+          <div class="col-span-2 sm:col-span-1">
+            <label class="block text-[11px] text-slatebase-400 mb-1">Code</label>
+            <input name="code" required placeholder="SCSA1501" class="w-full px-2.5 py-1.5 rounded-md bg-slatebase-950 border border-slatebase-700 text-xs font-mono text-slatebase-50" />
+          </div>
+          <div class="col-span-2">
+            <label class="block text-[11px] text-slatebase-400 mb-1">Subject Name</label>
+            <input name="name" required placeholder="Operating Systems" class="w-full px-2.5 py-1.5 rounded-md bg-slatebase-950 border border-slatebase-700 text-xs text-slatebase-50" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-slatebase-400 mb-1">Attended</label>
+            <input name="attended" type="number" min="0" value="30" required class="w-full px-2.5 py-1.5 rounded-md bg-slatebase-950 border border-slatebase-700 text-xs font-mono text-slatebase-50" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-slatebase-400 mb-1">Total</label>
+            <input name="total" type="number" min="1" value="36" required class="w-full px-2.5 py-1.5 rounded-md bg-slatebase-950 border border-slatebase-700 text-xs font-mono text-slatebase-50" />
+          </div>
+          <div class="col-span-2 sm:col-span-1 flex gap-2">
+            <button type="submit" class="flex-1 py-1.5 rounded-md bg-slatebase-50 text-slatebase-950 text-xs font-semibold whitespace-nowrap">Save</button>
+            <button type="button" id="cancel-add-subject" class="px-2.5 py-1.5 rounded-md border border-slatebase-700 text-xs text-slatebase-300 whitespace-nowrap">Cancel</button>
+          </div>
+        </form>
+
+        <!-- Subject Cards with Conditional Meme Alerts -->
+        <div id="subjects-grid" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
+      </section>
+
+      <!-- ==================== TAB 2: CAE MARKS ==================== -->
+      <section id="tab-cae" class="tab-panel hidden space-y-6 stagger-in">
+        <div class="surface-card rounded-2xl overflow-hidden grid grid-cols-1 md:grid-cols-12">
+          <div class="md:col-span-8 p-6 flex flex-col justify-between gap-4">
+            <div>
+              <p class="text-xs font-mono text-slatebase-400 uppercase tracking-wider mb-2">Continuous Assessment Evaluation</p>
+              <h2 class="text-2xl sm:text-3xl font-semibold text-slatebase-50 tracking-tight">CAE Marks & Pass Target</h2>
+              <p class="text-sm text-slatebase-300 mt-3 max-w-xl leading-relaxed">
+                Enter CAE 1 (out of 50), CAE 2 (out of 50), and Assignment/Internal (out of 10). We convert your internal out of 50 and show the exact minimum score needed in the End Semester Exam (ESE) to pass (50% overall / minimum ESE pass).
+              </p>
+            </div>
+            <div class="grid grid-cols-3 gap-3 max-w-md pt-2">
+              <div class="bg-slatebase-950 border border-slatebase-800 rounded-lg p-3">
+                <div class="text-[11px] text-slatebase-400">Avg Internal</div>
+                <div id="cae-avg-internal" class="text-lg font-mono font-semibold text-slatebase-50 mt-0.5">0.0/50</div>
+              </div>
+              <div class="bg-slatebase-950 border border-slatebase-800 rounded-lg p-3">
+                <div class="text-[11px] text-slatebase-400">Subjects Tracked</div>
+                <div id="cae-count" class="text-lg font-mono font-semibold text-slatebase-50 mt-0.5">0</div>
+              </div>
+              <div class="bg-slatebase-950 border border-slatebase-800 rounded-lg p-3">
+                <div class="text-[11px] text-slatebase-400">Pass Standard</div>
+                <div class="text-lg font-mono font-semibold text-slatebase-50 mt-0.5">50%</div>
+              </div>
+            </div>
+          </div>
+          <div class="md:col-span-4 relative min-h-[210px] bg-slatebase-900 border-t md:border-t-0 md:border-l border-slatebase-800">
+            <img
+              src="ChatGPT Image Dec 27, 2026, 12_43_54 AM.png"
+              alt="Don Cheadle portrait for CAE marks"
+              class="w-full h-full object-cover object-top"
+              onerror="this.parentElement.innerHTML='<div class=\'w-full h-full flex items-center justify-center p-6 text-xs font-mono text-slatebase-400\'>CAE Marks Visual</div>'"
+            />
+          </div>
+        </div>
+
+        <!-- Editable CAE Table -->
+        <div class="surface-card rounded-2xl overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse min-w-[680px]">
+              <thead>
+                <tr class="border-b border-slatebase-800 bg-slatebase-950/70 text-[11px] font-mono uppercase tracking-wider text-slatebase-400">
+                  <th class="py-3 px-4">Subject</th>
+                  <th class="py-3 px-3 text-right">CAE 1 (/50)</th>
+                  <th class="py-3 px-3 text-right">CAE 2 (/50)</th>
+                  <th class="py-3 px-3 text-right">Assign (/10)</th>
+                  <th class="py-3 px-3 text-right">Internal (/50)</th>
+                  <th class="py-3 px-3 text-right">Need in ESE (/100)</th>
+                  <th class="py-3 px-4 text-right">Status</th>
+                </tr>
+              </thead>
+              <tbody id="cae-table-body" class="divide-y divide-slatebase-800/80 text-sm"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: ESE & CGPA ==================== -->
+      <section id="tab-cgpa" class="tab-panel hidden space-y-6 stagger-in">
+        <div class="surface-card rounded-2xl p-6">
+          <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+            <div>
+              <p class="text-xs font-mono text-slatebase-400 uppercase tracking-wider mb-2">End Semester & Cumulative GPA</p>
+              <h2 class="text-2xl sm:text-3xl font-semibold text-slatebase-50 tracking-tight">SGPA & CGPA Calculator</h2>
+              <p class="text-sm text-slatebase-300 mt-2 max-w-xl">
+                Uses Sathyabama 10-point grading scale (O = 10, A+ = 9, A = 8, B+ = 7, B = 6, C = 5, U = 0). Edit final ESE scores or credits to project your CGPA instantly.
+              </p>
+            </div>
+            <div class="flex flex-wrap gap-3">
+              <div class="bg-slatebase-950 border border-slatebase-700 rounded-lg px-3.5 py-2">
+                <label class="block text-[10px] font-mono text-slatebase-400">PREV CGPA</label>
+                <input id="prev-cgpa-input" type="number" step="0.01" min="0" max="10" value="8.25" class="w-20 bg-transparent text-base font-mono font-semibold text-slatebase-50 focus:outline-none" />
+              </div>
+              <div class="bg-slatebase-950 border border-slatebase-700 rounded-lg px-3.5 py-2">
+                <label class="block text-[10px] font-mono text-slatebase-400">PREV CREDITS</label>
+                <input id="prev-credits-input" type="number" step="1" min="0" max="200" value="84" class="w-20 bg-transparent text-base font-mono font-semibold text-slatebase-50 focus:outline-none" />
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-6">
+            <div class="bg-slatebase-950 border border-slatebase-800 rounded-xl p-4">
+              <div class="text-xs text-slatebase-400">Current Semester SGPA</div>
+              <div id="live-sgpa" class="text-3xl font-mono font-semibold text-slatebase-50 mt-1">0.00</div>
+            </div>
+            <div class="bg-slatebase-950 border border-slatebase-800 rounded-xl p-4">
+              <div class="text-xs text-slatebase-400">Projected Cumulative CGPA</div>
+              <div id="live-cgpa" class="text-3xl font-mono font-semibold text-slatebase-50 mt-1">0.00</div>
+            </div>
+            <div class="bg-slatebase-950 border border-slatebase-800 rounded-xl p-4">
+              <div class="text-xs text-slatebase-400">Semester Credits</div>
+              <div id="live-sem-credits" class="text-3xl font-mono font-semibold text-slatebase-50 mt-1">0</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="surface-card rounded-2xl overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse min-w-[660px]">
+              <thead>
+                <tr class="border-b border-slatebase-800 bg-slatebase-950/70 text-[11px] font-mono uppercase tracking-wider text-slatebase-400">
+                  <th class="py-3 px-4">Subject</th>
+                  <th class="py-3 px-3 text-right">Credits</th>
+                  <th class="py-3 px-3 text-right">Internal (/50)</th>
+                  <th class="py-3 px-3 text-right">ESE (/100)</th>
+                  <th class="py-3 px-3 text-right">Total (/100)</th>
+                  <th class="py-3 px-3 text-center">Grade</th>
+                  <th class="py-3 px-4 text-right">Remove</th>
+                </tr>
+              </thead>
+              <tbody id="cgpa-table-body" class="divide-y divide-slatebase-800/80 text-sm"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 4: ERP SYNC & BOOKMARKLET ==================== -->
+      <section id="tab-sync" class="tab-panel hidden space-y-6 stagger-in">
+        <div class="surface-card rounded-2xl p-6 space-y-5">
+          <div>
+            <p class="text-xs font-mono text-slatebase-400 uppercase tracking-wider mb-2">SIST Pilot Style Integration</p>
+            <h2 class="text-2xl font-semibold text-slatebase-50">ERP Bookmarklet Sync</h2>
+            <p class="text-sm text-slatebase-300 mt-2 max-w-2xl leading-relaxed">
+              Log in to the official Sathyabama ERP portal in your browser, click the bookmarklet below to extract your attendance table as JSON, then paste it into the importer box.
+            </p>
+          </div>
+
+          <div class="bg-slatebase-950 border border-slatebase-800 rounded-xl p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs font-mono text-slatebase-300">Bookmarklet JavaScript (copy or drag to bookmarks bar)</span>
+              <div class="flex items-center gap-2">
+                <a id="bookmarklet-drag-link" href="#" class="px-3 py-1.5 rounded-md bg-slatebase-800 border border-slatebase-600 text-xs font-medium text-slatebase-100 whitespace-nowrap hover:border-slatebase-400">
+                  Drag: SIST Pilot Export
+                </a>
+                <button id="copy-bookmarklet-btn" type="button" class="px-3 py-1.5 rounded-md bg-slatebase-50 text-slatebase-950 text-xs font-semibold whitespace-nowrap">
+                  Copy Script
+                </button>
+              </div>
+            </div>
+            <pre id="bookmarklet-code" class="text-[11px] font-mono text-slatebase-300 bg-slatebase-900 border border-slatebase-800 rounded-lg p-3 overflow-x-auto"></pre>
+          </div>
+
+          <div class="space-y-2">
+            <label for="erp-json-input" class="block text-xs font-medium text-slatebase-300">Paste Exported ERP JSON</label>
+            <textarea
+              id="erp-json-input"
+              rows="5"
+              placeholder='[{"code":"SCSA1501","name":"Operating Systems","attended":32,"total":40,"credits":3}]'
+              class="w-full rounded-xl bg-slatebase-950 border border-slatebase-700 p-3 text-xs font-mono text-slatebase-100 placeholder-slatebase-500 focus:border-slatebase-300"
+            ></textarea>
+            <div class="flex flex-wrap items-center gap-3 pt-1">
+              <button id="import-json-btn" type="button" class="px-4 py-2 rounded-lg bg-slatebase-50 text-slatebase-950 text-xs font-semibold whitespace-nowrap">
+                Import & Sync Data
+              </button>
+              <button id="load-sample-sync-btn" type="button" class="px-4 py-2 rounded-lg border border-slatebase-700 bg-slatebase-900 text-slatebase-100 text-xs font-medium whitespace-nowrap hover:border-slatebase-400">
+                Load Sample SIST Data
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 5: ADMIN PAGE ==================== -->
+      <section id="tab-admin" class="tab-panel hidden space-y-6 stagger-in">
+        <div class="surface-card rounded-2xl overflow-hidden grid grid-cols-1 md:grid-cols-12">
+          <div class="md:col-span-5 relative min-h-[260px] bg-slatebase-900">
+            <img
+              src="ChatGPT Image Dec 27, 2026, 12_43_47 AM.png"
+              alt="Admin profile"
+              class="w-full h-full object-cover object-center"
+              onerror="this.parentElement.innerHTML='<div class=\'w-full h-full flex items-center justify-center p-6 text-xs font-mono text-slatebase-400\'>Admin Visual</div>'"
+            />
+          </div>
+          <div class="md:col-span-7 p-6 flex flex-col justify-between gap-6">
+            <div>
+              <p class="text-xs font-mono text-slatebase-400 uppercase tracking-wider mb-2">Admin & Controls</p>
+              <h2 class="text-2xl sm:text-3xl font-semibold text-slatebase-50">Built by <span class="font-mono bleed-highlight">jxsh.dmg</span></h2>
+              <blockquote class="hanging-quote text-sm text-slatebase-300 mt-4 leading-relaxed">
+                Keep your attendance honest, know your skip buffer before you bunk, and verify your final ESE targets locally without paying a subscription.
+              </blockquote>
+              <div class="mt-4 inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slatebase-950 border border-slatebase-700 text-xs font-mono text-slatebase-200">
+                <span>Instagram:</span>
+                <a href="https://instagram.com/jxsh.dmg" target="_blank" rel="noopener noreferrer" class="underline hover:text-slatebase-50">@jxsh.dmg</a>
+              </div>
+            </div>
+
+            <div class="border-t border-slatebase-800 pt-5 flex flex-wrap items-center gap-3">
+              <button id="admin-export-btn" type="button" class="px-4 py-2 rounded-lg border border-slatebase-700 bg-slatebase-900 text-xs font-medium text-slatebase-100 hover:border-slatebase-400 whitespace-nowrap">
+                Export Full Backup
+              </button>
+              <button id="reset-hold-btn" type="button" class="hold-btn px-4 py-2 rounded-lg border border-slatebase-600 bg-slatebase-950 text-xs font-semibold text-slatebase-100 hover:border-slatebase-300 whitespace-nowrap">
+                <div class="hold-fill"></div>
+                <span class="hold-label">Hold: Reset All Data</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <footer class="border-t border-slatebase-800/80 py-5 px-4 sm:px-6 text-center text-xs text-slatebase-400 font-mono">
+      SIST Pilot Companion | Local-first ERP utility | Creator: <span class="text-slatebase-200">jxsh.dmg</span>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'sist_pilot_state_v1';
+
+      const SAMPLE_SUBJECTS = [
+        { id: 's1', code: 'SCSA1501', name: 'Operating Systems', attended: 34, total: 40, req: 75, credits: 3, cae1: 42, cae2: 45, assign: 9, ese: 78, pinned: true },
+        { id: 's2', code: 'SCSA1502', name: 'Computer Networks', attended: 28, total: 40, req: 75, credits: 3, cae1: 31, cae2: 34, assign: 8, ese: 64, pinned: true },
+        { id: 's3', code: 'SCSA1503', name: 'Database Management Systems', attended: 38, total: 50, req: 75, credits: 4, cae1: 40, cae2: 38, assign: 9, ese: 72, pinned: false },
+        { id: 's4', code: 'SCSA1504', name: 'Software Engineering', attended: 21, total: 32, req: 75, credits: 3, cae1: 29, cae2: 26, assign: 7, ese: 56, pinned: false },
+        { id: 's5', code: 'SMTA1501', name: 'Discrete Mathematics', attended: 36, total: 44, req: 75, credits: 4, cae1: 44, cae2: 41, assign: 10, ese: 84, pinned: false },
+        { id: 's6', code: 'SCSA2501', name: 'Networks & OS Lab', attended: 19, total: 24, req: 75, credits: 2, cae1: 46, cae2: 47, assign: 9, ese: 90, pinned: false }
+      ];
+
+      const BOOKMARKLET_RAW = `javascript:(function(){const rows=Array.from(document.querySelectorAll('table tr'));const out=[];rows.forEach(r=>{const c=Array.from(r.querySelectorAll('td')).map(td=>td.innerText.trim());if(c.length>=4){const m=c.join(' ').match(/(\\d+)\\s*\\/\\s*(\\d+)/);if(m){out.push({code:c[0]||'SUBJ',name:c[1]||'Subject',attended:Number(m[1]),total:Number(m[2]),credits:3});}}});const json=JSON.stringify(out,null,2);try{navigator.clipboard.writeText(json);}catch(e){}prompt('Copy this SIST ERP JSON:',json);})();`;
+
+      const defaultState = {
+        userEmail: '',
+        signedOut: false,
+        globalReq: 75,
+        prevCgpa: 8.25,
+        prevCredits: 84,
+        subjects: structuredClone(SAMPLE_SUBJECTS),
+        searchQuery: '',
+        pinnedOnly: false,
+        activeTab: 'attendance'
+      };
+
+      let state = loadState();
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return structuredClone(defaultState);
+          const parsed = JSON.parse(raw);
+          return {
+            ...structuredClone(defaultState),
+            ...parsed,
+            subjects: Array.isArray(parsed.subjects) && parsed.subjects.length ? parsed.subjects : structuredClone(SAMPLE_SUBJECTS)
+          };
+        } catch (err) {
+          return structuredClone(defaultState);
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          console.error('Storage save failed', err);
+        }
+      }
+
+      function toast(msg) {
+        const container = document.getElementById('toast-container');
+        if (!container) return;
+        const el = document.createElement('div');
+        el.className = 'pointer-events-auto surface-card rounded-lg px-3.5 py-2.5 text-xs font-mono text-slatebase-100 border border-slatebase-600 stagger-in';
+        el.textContent = msg;
+        container.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transition = 'opacity 180ms ease';
+          setTimeout(() => el.remove(), 200);
+        }, 2600);
+      }
+
+      /* ===== Math Helpers ===== */
+      function calcPct(attended, total) {
+        if (!total || total <= 0) return 0;
+        return (attended / total) * 100;
+      }
+
+      function calcSkipOrNeed(attended, total, reqPct) {
+        const r = Math.min(99, Math.max(1, reqPct)) / 100;
+        const current = calcPct(attended, total);
+        if (current >= reqPct) {
+          const canSkip = Math.max(0, Math.floor((attended - r * total) / r));
+          return { status: 'safe', canSkip, mustAttend: 0 };
+        }
+        const mustAttend = Math.max(0, Math.ceil((r * total - attended) / (1 - r)));
+        return { status: 'short', canSkip: 0, mustAttend };
+      }
+
+      function calcInternal(sub) {
+        const caeAvg = ((Number(sub.cae1) || 0) + (Number(sub.cae2) || 0)) / 2;
+        const scaledCae = (caeAvg / 50) * 40;
+        const assign = Math.min(10, Math.max(0, Number(sub.assign) || 0));
+        return Math.min(50, scaledCae + assign);
+      }
+
+      function calcRequiredEse(internalOutOf50) {
+        // Sathyabama standard: total >= 50/100 (internal 50 + ESE converted 50), with min 45% in ESE recommended
+        const neededConverted = Math.max(0, 50 - internalOutOf50);
+        const byTotal = neededConverted * 2;
+        return Math.min(100, Math.max(45, Math.ceil(byTotal)));
+      }
+
+      function getGradeInfo(totalOutOf100) {
+        if (totalOutOf100 >= 90) return { grade: 'O', pt: 10 };
+        if (totalOutOf100 >= 80) return { grade: 'A+', pt: 9 };
+        if (totalOutOf100 >= 70) return { grade: 'A', pt: 8 };
+        if (totalOutOf100 >= 60) return { grade: 'B+', pt: 7 };
+        if (totalOutOf100 >= 55) return { grade: 'B', pt: 6 };
+        if (totalOutOf100 >= 50) return { grade: 'C', pt: 5 };
+        return { grade: 'U', pt: 0 };
+      }
+
+      function escapeHtml(str) {
+        return String(str).replace(/[&<>"']/g, ch => ({
+          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[ch]));
+      }
+
+      /* ===== Auth & Screen Routing ===== */
+      const authGate = document.getElementById('auth-gate');
+      const signoutScreen = document.getElementById('signout-screen');
+      const appShell = document.getElementById('app-shell');
+
+      function updateScreenVisibility() {
+        if (state.signedOut) {
+          authGate.classList.add('hidden');
+          appShell.classList.add('hidden');
+          signoutScreen.classList.remove('hidden');
+          signoutScreen.classList.add('flex');
+          return;
+        }
+        signoutScreen.classList.add('hidden');
+        signoutScreen.classList.remove('flex');
+        if (!state.userEmail) {
+          authGate.classList.remove('hidden');
+          appShell.classList.add('hidden');
+        } else {
+          authGate.classList.add('hidden');
+          appShell.classList.remove('hidden');
+          document.getElementById('header-user-email').textContent = state.userEmail;
+          switchTab(state.activeTab || 'attendance', false);
+        }
+      }
+
+      document.getElementById('auth-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const email = document.getElementById('auth-email').value.trim().toLowerCase();
+        const err = document.getElementById('auth-error');
+        if (!email.includes('@') || (!email.endsWith('@gmail.com') && !email.endsWith('@sathyabama.ac.in'))) {
+          err.textContent = 'Please enter a valid @gmail.com or @sathyabama.ac.in address.';
+          err.classList.remove('hidden');
+          return;
+        }
+        err.classList.add('hidden');
+        state.userEmail = email;
+        state.signedOut = false;
+        saveState();
+        updateScreenVisibility();
+        toast('Signed in as ' + email);
+      });
+
+      document.getElementById('sign-back-in-btn').addEventListener('click', () => {
+        state.signedOut = false;
+        saveState();
+        updateScreenVisibility();
+      });
+
+      /* ===== Hold-to-Confirm helper ===== */
+      function bindHoldButton(btn, onConfirm) {
+        if (!btn) return;
+        let timer = null;
+        const startHold = (e) => {
+          if (e.button && e.button !== 0) return;
+          btn.classList.add('holding');
+          timer = setTimeout(() => {
+            btn.classList.remove('holding');
+            onConfirm();
+          }, 950);
+        };
+        const cancelHold = () => {
+          btn.classList.remove('holding');
+          if (timer) {
+            clearTimeout(timer);
+            timer = null;
+          }
+        };
+        btn.addEventListener('pointerdown', startHold);
+        btn.addEventListener('pointerup', cancelHold);
+        btn.addEventListener('pointerleave', cancelHold);
+        btn.addEventListener('pointercancel', cancelHold);
+      }
+
+      bindHoldButton(document.getElementById('signout-hold-btn'), () => {
+        state.signedOut = true;
+        saveState();
+        updateScreenVisibility();
+      });
+
+      bindHoldButton(document.getElementById('reset-hold-btn'), () => {
+        localStorage.removeItem(STORAGE_KEY);
+        state = structuredClone(defaultState);
+        state.userEmail = document.getElementById('header-user-email').textContent || '';
+        saveState();
+        renderAll();
+        toast('All local data reset to sample state.');
+      });
+
+      /* ===== Magnetic Buttons ===== */
+      function initMagneticButtons() {
+        document.querySelectorAll('.magnetic-btn').forEach(btn => {
+          if (btn.dataset.magBound) return;
+          btn.dataset.magBound = '1';
+          const label = btn.querySelector('.mag-label');
+          btn.addEventListener('pointermove', (e) => {
+            if (btn.classList.contains('is-progress')) return;
+            const rect = btn.getBoundingClientRect();
+            const dx = (e.clientX - (rect.left + rect.width / 2)) / (rect.width / 2);
+            const dy = (e.clientY - (rect.top + rect.height / 2)) / (rect.height / 2);
+            btn.style.transform = `translate(${dx * 4}px, ${dy * 3}px)`;
+            if (label) label.style.transform = `translate(${dx * 3}px, ${dy * 2}px)`;
+          });
+          btn.addEventListener('pointerleave', () => {
+            btn.style.transform = '';
+            if (label) label.style.transform = '';
+          });
+        });
+      }
+
+      /* ===== Velocity Tilt Pill ===== */
+      (function initVelocityPill() {
+        const pill = document.getElementById('velocity-status-pill');
+        if (!pill) return;
+        let dragging = false, startX = 0, startY = 0, lastX = 0, lastT = 0;
+        pill.addEventListener('pointerdown', (e) => {
+          dragging = true;
+          startX = e.clientX;
+          startY = e.clientY;
+          lastX = e.clientX;
+          lastT = performance.now();
+          pill.setPointerCapture(e.pointerId);
+        });
+        pill.addEventListener('pointermove', (e) => {
+          if (!dragging) return;
+          const now = performance.now();
+          const dt = Math.max(10, now - lastT);
+          const vx = (e.clientX - lastX) / dt;
+          const dx = Math.max(-44, Math.min(44, e.clientX - startX));
+          const dy = Math.max(-20, Math.min(20, e.clientY - startY));
+          const tilt = Math.max(-14, Math.min(14, vx * 12));
+          pill.style.transition = 'none';
+          pill.style.transform = `translate(${dx}px, ${dy}px) rotate(${tilt}deg)`;
+          lastX = e.clientX;
+          lastT = now;
+        });
+        const release = () => {
+          if (!dragging) return;
+          dragging = false;
+          pill.style.transition = 'transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1)';
+          pill.style.transform = '';
+        };
+        pill.addEventListener('pointerup', release);
+        pill.addEventListener('pointercancel', release);
+      })();
+
+      /* ===== Tab Pill Glide ===== */
+      function positionTabPill(tabName) {
+        const bar = document.getElementById('desktop-tabs');
+        const pill = document.getElementById('desktop-tab-pill');
+        if (!bar || !pill) return;
+        const activeBtn = bar.querySelector(`.tab-btn[data-tab="${tabName}"]`);
+        if (!activeBtn) return;
+        pill.style.left = `${activeBtn.offsetLeft}px`;
+        pill.style.width = `${activeBtn.offsetWidth}px`;
+      }
+
+      function switchTab(tabName, persist = true) {
+        state.activeTab = tabName;
+        if (persist) saveState();
+
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+        const target = document.getElementById(`tab-${tabName}`);
+        if (target) {
+          target.classList.remove('hidden');
+          target.classList.remove('stagger-in');
+          void target.offsetWidth;
+          target.classList.add('stagger-in');
+        }
+
+        document.querySelectorAll('#desktop-tabs .tab-btn').forEach(btn => {
+          btn.setAttribute('aria-selected', btn.dataset.tab === tabName ? 'true' : 'false');
+        });
+
+        document.querySelectorAll('.mobile-tab-btn').forEach(btn => {
+          const isActive = btn.dataset.tab === tabName;
+          btn.className = isActive
+            ? 'mobile-tab-btn px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap bg-slatebase-50 text-slatebase-950'
+            : 'mobile-tab-btn px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap text-slatebase-300 hover:text-slatebase-50';
+        });
+
+        requestAnimationFrame(() => positionTabPill(tabName));
+      }
+
+      document.querySelectorAll('[data-tab]').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+      window.addEventListener('resize', () => positionTabPill(state.activeTab));
+
+      /* ===== Origin-Aware Menu ===== */
+      const quickMenuBtn = document.getElementById('quick-menu-btn');
+      const quickMenu = document.getElementById('quick-menu');
+      quickMenuBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const isOpen = quickMenu.classList.toggle('open');
+        quickMenuBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+      });
+      document.addEventListener('click', (e) => {
+        if (!quickMenu.contains(e.target) && e.target !== quickMenuBtn) {
+          quickMenu.classList.remove('open');
+          quickMenuBtn.setAttribute('aria-expanded', 'false');
+        }
+      });
+      quickMenu.addEventListener('click', (e) => {
+        const actionBtn = e.target.closest('[data-action]');
+        if (!actionBtn) return;
+        const action = actionBtn.dataset.action;
+        quickMenu.classList.remove('open');
+        if (action === 'load-sample') {
+          state.subjects = structuredClone(SAMPLE_SUBJECTS);
+          saveState();
+          renderAll();
+          toast('Sample SIST data loaded.');
+        } else if (action === 'export-json') {
+          exportBackup();
+        } else if (action === 'jump-sync') {
+          switchTab('sync');
+        }
+      });
+
+      /* ===== Button-to-Progress Morph + Skeleton Handoff ===== */
+      const syncMorphBtn = document.getElementById('sync-morph-btn');
+      syncMorphBtn.addEventListener('click', () => {
+        if (syncMorphBtn.classList.contains('is-progress')) return;
+        const bar = syncMorphBtn.querySelector('.sync-progress-bar');
+        const txt = syncMorphBtn.querySelector('.sync-text');
+        const skel = document.getElementById('sync-skeleton');
+        txt.style.opacity = '0';
+        syncMorphBtn.classList.add('is-progress');
+        skel.classList.remove('hidden');
+
+        bar.style.width = '30%';
+        setTimeout(() => { bar.style.width = '75%'; }, 160);
+        setTimeout(() => { bar.style.width = '100%'; }, 380);
+        setTimeout(() => {
+          syncMorphBtn.classList.remove('is-progress');
+          bar.style.width = '0%';
+          txt.style.opacity = '1';
+          skel.classList.add('hidden');
+          renderAll();
+          toast('Attendance & marks refreshed.');
+        }, 680);
+      });
+
+      /* ===== Search Expand ===== */
+      const searchWrap = document.getElementById('search-wrap');
+      const searchInput = document.getElementById('subject-search-input');
+      document.getElementById('search-toggle-btn').addEventListener('click', () => {
+        searchWrap.classList.toggle('expanded');
+        if (searchWrap.classList.contains('expanded')) searchInput.focus();
+      });
+      searchInput.addEventListener('input', (e) => {
+        state.searchQuery = e.target.value.trim().toLowerCase();
+        renderAttendance();
+      });
+
+      /* ===== Toggle Squash (Pinned only) ===== */
+      const pinnedToggle = document.getElementById('pinned-toggle');
+      function flipPinnedToggle() {
+        state.pinnedOnly = !state.pinnedOnly;
+        pinnedToggle.classList.add('squashing');
+        pinnedToggle.dataset.on = String(state.pinnedOnly);
+        pinnedToggle.setAttribute('aria-checked', String(state.pinnedOnly));
+        setTimeout(() => pinnedToggle.classList.remove('squashing'), 140);
+        renderAttendance();
+      }
+      pinnedToggle.addEventListener('click', flipPinnedToggle);
+      pinnedToggle.addEventListener('keydown', (e) => {
+        if (e.key === ' ' || e.key === 'Enter') {
+          e.preventDefault();
+          flipPinnedToggle();
+        }
+      });
+
+      /* ===== Global Requirement Input ===== */
+      const globalReqInput = document.getElementById('global-req-input');
+      globalReqInput.value = state.globalReq;
+      globalReqInput.addEventListener('input', (e) => {
+        const val = Math.min(95, Math.max(50, Number(e.target.value) || 75));
+        state.globalReq = val;
+        state.subjects.forEach(s => s.req = val);
+        saveState();
+        renderAttendance();
+      });
+
+      /* ===== Add Subject ===== */
+      const addForm = document.getElementById('add-subject-form');
+      document.getElementById('open-add-subject-btn').addEventListener('click', () => {
+        addForm.classList.toggle('hidden');
+      });
+      document.getElementById('cancel-add-subject').addEventListener('click', () => {
+        addForm.classList.add('hidden');
+      });
+      addForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const fd = new FormData(addForm);
+        const total = Math.max(1, Number(fd.get('total')) || 1);
+        const attended = Math.min(total, Math.max(0, Number(fd.get('attended')) || 0));
+        state.subjects.unshift({
+          id: 's' + Date.now(),
+          code: String(fd.get('code')).trim().toUpperCase(),
+          name: String(fd.get('name')).trim(),
+          attended,
+          total,
+          req: state.globalReq,
+          credits: 3,
+          cae1: 35,
+          cae2: 35,
+          assign: 8,
+          ese: 65,
+          pinned: false
+        });
+        saveState();
+        addForm.reset();
+        addForm.classList.add('hidden');
+        renderAll();
+        toast('Subject added.');
+      });
+
+      /* ===== Render Attendance ===== */
+      function renderAttendance() {
+        const totalAtt = state.subjects.reduce((acc, s) => acc + (Number(s.attended) || 0), 0);
+        const totalCls = state.subjects.reduce((acc, s) => acc + (Number(s.total) || 0), 0);
+        const totalLeave = Math.max(0, totalCls - totalAtt);
+        const overallPct = calcPct(totalAtt, totalCls);
+        const overallCalc = calcSkipOrNeed(totalAtt, totalCls, state.globalReq);
+
+        const kpiEl = document.getElementById('attendance-kpis');
+        kpiEl.innerHTML = `
+          <div class="surface-card rounded-xl p-4">
+            <div class="text-xs text-slatebase-400">Overall Attendance</div>
+            <div class="text-2xl sm:text-3xl font-mono font-semibold text-slatebase-50 mt-1">${overallPct.toFixed(1)}%</div>
+            <div class="text-[11px] font-mono text-slatebase-400 mt-1">Target: ${state.globalReq}%</div>
+          </div>
+          <div class="surface-card rounded-xl p-4">
+            <div class="text-xs text-slatebase-400">Attended / Total</div>
+            <div class="text-2xl sm:text-3xl font-mono font-semibold text-slatebase-50 mt-1">${totalAtt}/${totalCls}</div>
+            <div class="text-[11px] font-mono text-slatebase-400 mt-1">Logged sessions</div>
+          </div>
+          <div class="surface-card rounded-xl p-4">
+            <div class="text-xs text-slatebase-400">Leaves Taken</div>
+            <div class="text-2xl sm:text-3xl font-mono font-semibold text-slatebase-50 mt-1">${totalLeave}</div>
+            <div class="text-[11px] font-mono text-slatebase-400 mt-1">Absent hours</div>
+          </div>
+          <div class="surface-card rounded-xl p-4">
+            <div class="text-xs text-slatebase-400">${overallCalc.status === 'safe' ? 'Safe Skip Buffer' : 'Must Attend Next'}</div>
+            <div class="text-2xl sm:text-3xl font-mono font-semibold text-slatebase-50 mt-1">${overallCalc.status === 'safe' ? overallCalc.canSkip : overallCalc.mustAttend}</div>
+            <div class="text-[11px] font-mono text-slatebase-200 mt-1">${overallCalc.status === 'safe' ? 'SAFE MARGIN' : 'URGENT: DEFICIT'}</div>
+          </div>
+        `;
+
+        const filtered = state.subjects.filter(s => {
+          if (state.pinnedOnly && !s.pinned) return false;
+          if (!state.searchQuery) return true;
+          return s.code.toLowerCase().includes(state.searchQuery) || s.name.toLowerCase().includes(state.searchQuery);
+        });
+
+        const grid = document.getElementById('subjects-grid');
+        if (!filtered.length) {
+          grid.innerHTML = `<div class="col-span-full surface-card rounded-xl p-8 text-center text-sm text-slatebase-400">No subjects match the current filter.</div>`;
+          return;
+        }
+
+        grid.innerHTML = filtered.map(s => {
+          const pct = calcPct(s.attended, s.total);
+          const leave = Math.max(0, s.total - s.attended);
+          const req = Number(s.req) || state.globalReq;
+          const roundedPct = Math.round(pct);
+          const calc = calcSkipOrNeed(s.attended, s.total, req);
+
+          let urgencyLabel = '';
+          let memeHtml = '';
+
+          if (req > pct) {
+            urgencyLabel = 'URGENT: DEFICIT';
+            memeHtml = `
+              <div class="mt-3 flex items-center gap-3 rounded-xl bg-slatebase-950 border border-slatebase-700 p-2.5">
+                <img src="Michael Jordan Michael Jordan Meme GIF - Michael jordan Michael jordan meme Michael jordan gif - Discover & Share GIFs.gif"
+                  alt="Attendance below requirement"
+                  class="w-16 h-16 rounded-lg object-cover shrink-0 border border-slatebase-700"
+                  onerror="this.style.display='none'" />
+                <div class="min-w-0">
+                  <p class="text-xs font-semibold text-slatebase-50 leading-snug">yo shi lesser than minimum requirement gng 😭✌🏽</p>
+                  <p class="text-[11px] font-mono text-slatebase-400 mt-1">Current ${pct.toFixed(1)}% vs Req ${req}% · Attend ${calc.mustAttend} straight</p>
+                </div>
+              </div>`;
+          } else if (roundedPct === req || Math.abs(pct - (req + 1)) <= 0.6 || (pct >= req && pct <= req + 1.2)) {
+            urgencyLabel = 'CLOSE CALL';
+            memeHtml = `
+              <div class="mt-3 rounded-xl bg-slatebase-950 border border-slatebase-700 p-3">
+                <p class="text-xs font-semibold text-slatebase-50">pass this once homie 🥹✌🏽</p>
+                <p class="text-[11px] font-mono text-slatebase-400 mt-1">Current ${pct.toFixed(1)}% vs Req ${req}% · Safe skips: ${calc.canSkip}</p>
+              </div>`;
+          } else {
+            urgencyLabel = 'SAFE MARGIN';
+            memeHtml = `
+              <div class="mt-3 flex items-center gap-3 rounded-xl bg-slatebase-950 border border-slatebase-700 p-2.5">
+                <img src="ChatGPT Image Dec 27, 2026, 12_43_32 AM.png"
+                  alt="Attendance above requirement"
+                  class="w-16 h-16 rounded-lg object-cover shrink-0 border border-slatebase-700"
+                  onerror="this.style.display='none'" />
+                <div class="min-w-0">
+                  <p class="text-xs font-semibold text-slatebase-50 leading-snug">YOU ALL GOOD HOMIE 🥹✌🏽</p>
+                  <p class="text-[11px] font-mono text-slatebase-400 mt-1">Current ${pct.toFixed(1)}% vs Req ${req}% · Can skip ${calc.canSkip}</p>
+                </div>
+              </div>`;
+          }
+
+          return `
+            <article class="surface-card rounded-2xl p-5 flex flex-col justify-between" data-id="${s.id}">
+              <div>
+                <div class="flex items-start justify-between gap-3">
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <span class="font-mono text-xs text-slatebase-400">${escapeHtml(s.code)}</span>
+                      <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-slatebase-800 border border-slatebase-700 text-slatebase-200">${urgencyLabel}</span>
+                    </div>
+                    <h3 class="text-base font-semibold text-slatebase-50 mt-1 truncate">${escapeHtml(s.name)}</h3>
+                  </div>
+
+                  <!-- Liquid Heart Pin Button -->
+                  <button type="button" class="liquid-heart-btn ${s.pinned ? 'border-slatebase-300' : ''}" data-pin-id="${s.id}" aria-label="Pin subject">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24">
+                      <defs>
+                        <clipPath id="hclip-${s.id}">
+                          <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+                        </clipPath>
+                      </defs>
+                      <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"
+                        fill="none" stroke="${s.pinned ? '#f4f6f8' : '#646d78'}" stroke-width="1.8"/>
+                      <rect class="heart-liquid-rect" x="0" y="${s.pinned ? '0' : '24'}" width="24" height="24" fill="#f4f6f8" clip-path="url(#hclip-${s.id})"/>
+                    </svg>
+                  </button>
+                </div>
+
+                <!-- Data row -->
+                <div class="grid grid-cols-4 gap-2 mt-4">
+                  <div class="bg-slatebase-950 border border-slatebase-800 rounded-lg p-2">
+                    <div class="text-[10px] text-slatebase-400">Percent</div>
+                    <div class="text-sm font-mono font-semibold text-slatebase-50">${pct.toFixed(1)}%</div>
+                  </div>
+                  <div class="bg-slatebase-950 border border-slatebase-800 rounded-lg p-2">
+                    <div class="text-[10px] text-slatebase-400">Attended</div>
+                    <div class="text-sm font-mono font-semibold text-slatebase-50">${s.attended}</div>
+                  </div>
+                  <div class="bg-slatebase-950 border border-slatebase-800 rounded-lg p-2">
+                    <div class="text-[10px] text-slatebase-400">Leave</div>
+                    <div class="text-sm font-mono font-semibold text-slatebase-50">${leave}</div>
+                  </div>
+                  <div class="bg-slatebase-950 border border-slatebase-800 rounded-lg p-2">
+                    <div class="text-[10px] text-slatebase-400">Total</div>
+                    <div class="text-sm font-mono font-semibold text-slatebase-50">${s.total}</div>
+                  </div>
+                </div>
+
+                <!-- Quick +/- adjusters -->
+                <div class="flex flex-wrap items-center gap-2 mt-3">
+                  <button type="button" data-step="attend" data-id="${s.id}" class="px-2.5 py-1 rounded-md border border-slatebase-700 bg-slatebase-900 text-[11px] font-mono text-slatebase-100 hover:border-slatebase-400 whitespace-nowrap">+1 Attended</button>
+                  <button type="button" data-step="miss" data-id="${s.id}" class="px-2.5 py-1 rounded-md border border-slatebase-700 bg-slatebase-900 text-[11px] font-mono text-slatebase-300 hover:border-slatebase-400 whitespace-nowrap">+1 Leave</button>
+                  <div class="ml-auto flex items-center gap-1.5 text-[11px] text-slatebase-400 font-mono">
+                    <span>Req</span>
+                    <input type="number" min="50" max="95" value="${req}" data-req-id="${s.id}" class="w-12 px-1.5 py-0.5 rounded bg-slatebase-950 border border-slatebase-700 text-right text-slatebase-100" />
+                    <span>%</span>
+                  </div>
+                </div>
+
+                ${memeHtml}
+              </div>
+            </article>`;
+        }).join('');
+
+        // Bind pin buttons
+        grid.querySelectorAll('[data-pin-id]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const sub = state.subjects.find(x => x.id === btn.dataset.pinId);
+            if (!sub) return;
+            sub.pinned = !sub.pinned;
+            btn.classList.add('sloshing');
+            setTimeout(() => {
+              saveState();
+              renderAttendance();
+            }, 180);
+          });
+        });
+
+        // Bind quick step buttons
+        grid.querySelectorAll('[data-step]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const sub = state.subjects.find(x => x.id === btn.dataset.id);
+            if (!sub) return;
+            if (btn.dataset.step === 'attend') {
+              sub.attended += 1;
+              sub.total += 1;
+            } else {
+              sub.total += 1;
+            }
+            saveState();
+            renderAttendance();
+          });
+        });
+
+        // Bind per-subject req
+        grid.querySelectorAll('[data-req-id]').forEach(inp => {
+          inp.addEventListener('change', () => {
+            const sub = state.subjects.find(x => x.id === inp.dataset.reqId);
+            if (!sub) return;
+            sub.req = Math.min(95, Math.max(50, Number(inp.value) || 75));
+            saveState();
+            renderAttendance();
+          });
+        });
+      }
+
+      /* ===== Render CAE Table ===== */
+      function renderCae() {
+        const tbody = document.getElementById('cae-table-body');
+        let sumInternal = 0;
+
+        tbody.innerHTML = state.subjects.map(s => {
+          const internal = calcInternal(s);
+          sumInternal += internal;
+          const needEse = calcRequiredEse(internal);
+          const status = internal >= 38 ? 'SAFE MARGIN' : internal >= 28 ? 'CLOSE CALL' : 'URGENT: DEFICIT';
+
+          return `
+            <tr class="hover:bg-slatebase-900/50 transition-colors">
+              <td class="py-3 px-4">
+                <div class="font-mono text-[11px] text-slatebase-400">${escapeHtml(s.code)}</div>
+                <div class="text-xs font-medium text-slatebase-100">${escapeHtml(s.name)}</div>
+              </td>
+              <td class="py-3 px-3 text-right">
+                <input type="number" min="0" max="50" value="${s.cae1}" data-cae="cae1" data-id="${s.id}" class="w-16 px-2 py-1 rounded bg-slatebase-950 border border-slatebase-700 text-right font-mono text-xs text-slatebase-50" />
+              </td>
+              <td class="py-3 px-3 text-right">
+                <input type="number" min="0" max="50" value="${s.cae2}" data-cae="cae2" data-id="${s.id}" class="w-16 px-2 py-1 rounded bg-slatebase-950 border border-slatebase-700 text-right font-mono text-xs text-slatebase-50" />
+              </td>
+              <td class="py-3 px-3 text-right">
+                <input type="number" min="0" max="10" value="${s.assign}" data-cae="assign" data-id="${s.id}" class="w-14 px-2 py-1 rounded bg-slatebase-950 border border-slatebase-700 text-right font-mono text-xs text-slatebase-50" />
+              </td>
+              <td class="py-3 px-3 text-right font-mono text-xs font-semibold text-slatebase-50">${internal.toFixed(1)}</td>
+              <td class="py-3 px-3 text-right font-mono text-xs font-semibold text-slatebase-100">${needEse}</td>
+              <td class="py-3 px-4 text-right font-mono text-[11px] text-slatebase-300 whitespace-nowrap">${status}</td>
+            </tr>`;
+        }).join('');
+
+        document.getElementById('cae-count').textContent = state.subjects.length;
+        document.getElementById('cae-avg-internal').textContent =
+          (state.subjects.length ? (sumInternal / state.subjects.length).toFixed(1) : '0.0') + '/50';
+
+        tbody.querySelectorAll('[data-cae]').forEach(inp => {
+          inp.addEventListener('change', () => {
+            const sub = state.subjects.find(x => x.id === inp.dataset.id);
+            if (!sub) return;
+            const field = inp.dataset.cae;
+            const max = field === 'assign' ? 10 : 50;
+            sub[field] = Math.min(max, Math.max(0, Number(inp.value) || 0));
+            saveState();
+            renderCae();
+            renderCgpa();
+          });
+        });
+      }
+
+      /* ===== Render CGPA Table ===== */
+      function renderCgpa() {
+        const tbody = document.getElementById('cgpa-table-body');
+        let semCredits = 0;
+        let semPoints = 0;
+
+        tbody.innerHTML = state.subjects.map(s => {
+          const internal = calcInternal(s);
+          const ese = Math.min(100, Math.max(0, Number(s.ese) || 0));
+          const total = Math.min(100, internal + ese / 2);
+          const { grade, pt } = getGradeInfo(total);
+          const cr = Math.max(1, Number(s.credits) || 3);
+          semCredits += cr;
+          semPoints += cr * pt;
+
+          return `
+            <tr class="hover:bg-slatebase-900/50 transition-colors">
+              <td class="py-3 px-4">
+                <div class="font-mono text-[11px] text-slatebase-400">${escapeHtml(s.code)}</div>
+                <div class="text-xs font-medium text-slatebase-100">${escapeHtml(s.name)}</div>
+              </td>
+              <td class="py-3 px-3 text-right">
+                <input type="number" min="1" max="10" value="${cr}" data-cgpa="credits" data-id="${s.id}" class="w-14 px-2 py-1 rounded bg-slatebase-950 border border-slatebase-700 text-right font-mono text-xs text-slatebase-50" />
+              </td>
+              <td class="py-3 px-3 text-right font-mono text-xs text-slatebase-200">${internal.toFixed(1)}</td>
+              <td class="py-3 px-3 text-right">
+                <input type="number" min="0" max="100" value="${ese}" data-cgpa="ese" data-id="${s.id}" class="w-16 px-2 py-1 rounded bg-slatebase-950 border border-slatebase-700 text-right font-mono text-xs text-slatebase-50" />
+              </td>
+              <td class="py-3 px-3 text-right font-mono text-xs font-semibold text-slatebase-50">${total.toFixed(1)}</td>
+              <td class="py-3 px-3 text-center font-mono text-xs font-semibold text-slatebase-100">${grade} (${pt})</td>
+              <td class="py-3 px-4 text-right">
+                <button type="button" class="hold-btn px-2.5 py-1 rounded border border-slatebase-700 bg-slatebase-950 text-[11px] font-mono text-slatebase-300 hover:border-slatebase-400 whitespace-nowrap" data-del-id="${s.id}">
+                  <div class="hold-fill"></div>
+                  <span class="hold-label">Hold: Del</span>
+                </button>
+              </td>
+            </tr>`;
+        }).join('');
+
+        const sgpa = semCredits > 0 ? semPoints / semCredits : 0;
+        const prevCr = Math.max(0, Number(state.prevCredits) || 0);
+        const prevGp = Math.min(10, Math.max(0, Number(state.prevCgpa) || 0));
+        const totalCr = prevCr + semCredits;
+        const cgpa = totalCr > 0 ? ((prevGp * prevCr) + semPoints) / totalCr : sgpa;
+
+        document.getElementById('live-sgpa').textContent = sgpa.toFixed(2);
+        document.getElementById('live-cgpa').textContent = cgpa.toFixed(2);
+        document.getElementById('live-sem-credits').textContent = semCredits;
+
+        tbody.querySelectorAll('[data-cgpa]').forEach(inp => {
+          inp.addEventListener('change', () => {
+            const sub = state.subjects.find(x => x.id === inp.dataset.id);
+            if (!sub) return;
+            const field = inp.dataset.cgpa;
+            sub[field] = field === 'credits'
+              ? Math.max(1, Math.min(10, Number(inp.value) || 3))
+              : Math.max(0, Math.min(100, Number(inp.value) || 0));
+            saveState();
+            renderCgpa();
+          });
+        });
+
+        tbody.querySelectorAll('[data-del-id]').forEach(btn => {
+          bindHoldButton(btn, () => {
+            state.subjects = state.subjects.filter(x => x.id !== btn.dataset.delId);
+            saveState();
+            renderAll();
+            toast('Subject removed.');
+          });
+        });
+      }
+
+      document.getElementById('prev-cgpa-input').value = state.prevCgpa;
+      document.getElementById('prev-credits-input').value = state.prevCredits;
+      document.getElementById('prev-cgpa-input').addEventListener('input', (e) => {
+        state.prevCgpa = Math.min(10, Math.max(0, Number(e.target.value) || 0));
+        saveState();
+        renderCgpa();
+      });
+      document.getElementById('prev-credits-input').addEventListener('input', (e) => {
+        state.prevCredits = Math.max(0, Number(e.target.value) || 0);
+        saveState();
+        renderCgpa();
+      });
+
+      /* ===== ERP Sync Bookmarklet & JSON Import ===== */
+      document.getElementById('bookmarklet-code').textContent = BOOKMARKLET_RAW;
+      document.getElementById('bookmarklet-drag-link').setAttribute('href', BOOKMARKLET_RAW);
+
+      document.getElementById('copy-bookmarklet-btn').addEventListener('click', () => {
+        const ta = document.createElement('textarea');
+        ta.value = BOOKMARKLET_RAW;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+        toast('Bookmarklet script copied.');
+      });
+
+      document.getElementById('import-json-btn').addEventListener('click', () => {
+        const raw = document.getElementById('erp-json-input').value.trim();
+        if (!raw) {
+          toast('Paste ERP JSON first.');
+          return;
+        }
+        try {
+          const parsed = JSON.parse(raw);
+          if (!Array.isArray(parsed) || !parsed.length) throw new Error('Expected non-empty array');
+          state.subjects = parsed.map((item, i) => ({
+            id: 'imp_' + Date.now() + '_' + i,
+            code: String(item.code || `SUBJ${i + 1}`),
+            name: String(item.name || 'Imported Subject'),
+            attended: Math.max(0, Number(item.attended) || 0),
+            total: Math.max(1, Number(item.total) || 1),
+            req: Number(item.req) || state.globalReq,
+            credits: Math.max(1, Number(item.credits) || 3),
+            cae1: Number(item.cae1) || 35,
+            cae2: Number(item.cae2) || 35,
+            assign: Number(item.assign) || 8,
+            ese: Number(item.ese) || 65,
+            pinned: false
+          }));
+          saveState();
+          renderAll();
+          switchTab('attendance');
+          toast(`Imported ${state.subjects.length} subjects.`);
+        } catch (err) {
+          toast('Invalid JSON format.');
+        }
+      });
+
+      document.getElementById('load-sample-sync-btn').addEventListener('click', () => {
+        state.subjects = structuredClone(SAMPLE_SUBJECTS);
+        saveState();
+        renderAll();
+        switchTab('attendance');
+        toast('Sample SIST data loaded.');
+      });
+
+      function exportBackup() {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'sist-pilot-backup.json';
+        a.click();
+        URL.revokeObjectURL(url);
+        toast('Backup JSON exported.');
+      }
+      document.getElementById('admin-export-btn').addEventListener('click', exportBackup);
+
+      function renderAll() {
+        renderAttendance();
+        renderCae();
+        renderCgpa();
+        initMagneticButtons();
+      }
+
+      /* ===== Boot ===== */
+      renderAll();
+      updateScreenVisibility();
+    })();
+  </script>
+</body>
+</html>
